@@ -1,0 +1,76 @@
+# =============================================
+#  Version C: REGULARIZED UNFROZEN ENCODER
+# =============================================
+# Key changes from unfrozen version:
+#   - weight_decay: 0.0001 (L2 regularization)
+#   - encoder_dropout: 0.1 (light dropout on encoder)
+#   - dropout: 0.3 (decoder dropout)
+#   - Same separate LR: encoder 1e-5, decoder 1e-4
+# =============================================
+
+seed: 42
+
+model:
+  encoder:
+    input_width: 224
+    input_channels: 3
+  decoder:
+    kernel_size: 3
+    strides: 2
+    padding: 1
+    activation: relu
+  final_layer:
+    filters: 1
+    activation: sigmoid
+
+preprocessing:
+  input_dir: "/mnt/cst/a100_B/rayguncst/proy8/mammogram_project/data/flattened"
+  output_full_dir: "/mnt/cst/a100_B/rayguncst/proy8/mammogram_project/data/preprocessed/full"
+  output_mask_dir: "/mnt/cst/a100_B/rayguncst/proy8/mammogram_project/data/preprocessed/mask"
+  output_format: ".png"
+  cropBorders:
+    l: 0.01
+    r: 0.01
+    u: 0.04
+    d: 0.04
+  globalBinarise:
+    thresh: 0.1
+    maxval: 1
+  editMask:
+    ksize: 23
+    operation: "open"
+  sortContourByArea:
+    reverse: true
+  xLargestBlobs:
+    top_x: 1
+  clahe:
+    clip: 2.0
+    tile: 8
+
+datasetPaths:
+  train_full_img_dir: "/mnt/cst/a100_B/rayguncst/proy8/mammogram_project/data/preprocessed/train/full"
+  train_mask_img_dir: "/mnt/cst/a100_B/rayguncst/proy8/mammogram_project/data/preprocessed/train/mask"
+  test_full_img_dir: "/mnt/cst/a100_B/rayguncst/proy8/mammogram_project/data/preprocessed/test/full"
+  test_mask_img_dir: "/mnt/cst/a100_B/rayguncst/proy8/mammogram_project/data/preprocessed/test/mask"
+  extension: ".png"
+
+load_image:
+  target_size: 224
+
+imgAugment:
+  brightness_delta: 0.3
+
+train:
+  batch_size: 24
+  learning_rate: 0.0001        # decoder LR
+  encoder_lr: 0.00001          # encoder LR (10x slower)
+  dropout: 0.3                 # decoder dropout
+  encoder_dropout: 0.1         # light dropout on encoder features
+  weight_decay: 0.0001         # L2 regularization
+  num_epochs: 100
+  earlystop_patience: 20
+  num_workers: 4
+  results_dir: "/mnt/cst/a100_B/rayguncst/proy8/mammogram_project/results"
+  scheduler_patience: 5
+  scheduler_factor: 0.8
+  scheduler_min_lr: 0.0000001
